@@ -207,57 +207,6 @@ function sfp_serve_requested_file( $filename ) {
 }
 
 /**
- * prevent WP from generating resized images on upload
- */
-function sfp_image_sizes_advanced( $sizes ) {
-	global $dynimg_image_sizes;
-
-	// save the sizes to a global, because the next function needs them to lie to WP about what sizes were generated
-	$dynimg_image_sizes = $sizes;
-
-	// force WP to not make sizes by telling it there's no sizes to make
-	return array();
-}
-add_filter( 'intermediate_image_sizes_advanced', 'sfp_image_sizes_advanced' );
-
-/**
- * Trick WP into thinking the images were generated anyways.
- */
-function sfp_generate_metadata( $meta ) {
-	global $dynimg_image_sizes;
-
-	if ( ! is_array( $dynimg_image_sizes ) ) {
-		return $meta;
-	}
-
-	foreach ($dynimg_image_sizes as $sizename => $size) {
-		// figure out what size WP would make this:
-		$newsize = image_resize_dimensions( $meta['width'], $meta['height'], $size['width'], $size['height'], $size['crop'] );
-
-		if ($newsize) {
-			$info = pathinfo( $meta['file'] );
-			$ext = $info['extension'];
-			$name = wp_basename( $meta['file'], ".$ext" );
-
-			$suffix = "r-{$newsize[4]}x{$newsize[5]}";
-			if ( $size['crop'] ) $suffix .='c';
-
-			// build the fake meta entry for the size in question
-			$resized = array(
-				'file' => "{$name}-{$suffix}.{$ext}",
-				'width' => $newsize[4],
-				'height' => $newsize[5],
-			);
-
-			$meta['sizes'][$sizename] = $resized;
-		}
-	}
-
-	return $meta;
-}
-add_filter( 'wp_generate_attachment_metadata', 'sfp_generate_metadata' );
-
-/**
  * Get the relative file path by stripping out the /wp-content/uploads/ business.
  */
 function sfp_get_relative_path() {
